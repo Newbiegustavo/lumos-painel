@@ -39,7 +39,8 @@ let lastLoad = 0;
 let dragging = null;
 let renderPending = false;
 const skipped = new Set();
-const openFolds = new Set(store.get('lumos.folds', []));
+const foldMemo = store.get('lumos.foldsv2', {});
+const isOpen = (key, def) => (key in foldMemo ? !!foldMemo[key] : def);
 
 /* ---------- API ---------- */
 const ERROS = {
@@ -276,11 +277,11 @@ function agendaHtml() {
     return `<div class="ev${past ? ' past' : ''}${now ? ' nowish' : ''}"><time>${e.diaInteiro ? 'dia todo' : esc(e.inicio + '–' + e.fim)}</time>
       <div class="ev-t"><i style="background:${esc(e.cor || 'var(--muted)')}"></i><span>${esc(e.titulo)} <small>${esc(e.agenda)}</small></span></div></div>`;
   };
-  return `<section class="day" aria-label="Agenda de hoje">
-    <h2>Seu dia na agenda <span>${list.length ? list.length + (list.length === 1 ? ' compromisso' : ' compromissos') : ''}</span></h2>
+  return `<details class="day sect" data-fold="agenda" aria-label="Agenda de hoje"${isOpen('agenda', true) ? ' open' : ''}>
+    <summary><h2>Seu dia na agenda</h2><span class="n">${list.length ? list.length + (list.length === 1 ? ' compromisso' : ' compromissos') : ''}</span>${CHEV}</summary>
     ${list.length ? list.map(row).join('') : '<div class="empty">Nenhum compromisso hoje fora das suas tarefas.</div>'}
-    ${tomorrow.length ? `<details class="fold quiet" style="margin-top:8px" data-fold="amanha"${openFolds.has('amanha') ? ' open' : ''}><summary><span class="s-title">Amanhã</span><span class="s-n">${tomorrow.length}</span><span class="chev">${CHEV}</span></summary><div style="padding:0 16px 10px">${tomorrow.map(row).join('')}</div></details>` : ''}
-  </section>`;
+    ${tomorrow.length ? `<details class="fold quiet" style="margin-top:8px" data-fold="amanha"${isOpen('amanha', false) ? ' open' : ''}><summary><span class="s-title">Amanhã</span><span class="s-n">${tomorrow.length}</span><span class="chev">${CHEV}</span></summary><div style="padding:0 16px 10px">${tomorrow.map(row).join('')}</div></details>` : ''}
+  </details>`;
 }
 
 function renderTasks() {
@@ -323,10 +324,10 @@ function renderTasks() {
     </article>`;
   }
 
-  h += `<div class="sec" data-drop="hoje" data-kind="tarefas"><div class="sec-head"><h2>${focus ? 'Depois, ainda hoje' : 'Hoje'}</h2><span class="aside">${rest.length} na fila</span></div>
-    <ul class="list">${rest.map(t => taskLi(t)).join('')}</ul></div>`;
+  h += `<details class="sec sect" data-fold="resto" data-drop="hoje" data-kind="tarefas"${isOpen('resto', true) ? ' open' : ''}><summary class="sec-head"><h2>${focus ? 'Depois, ainda hoje' : 'Hoje'}</h2><span class="aside">${rest.length} na fila</span>${CHEV}</summary>
+    <ul class="list">${rest.map(t => taskLi(t)).join('')}</ul></details>`;
 
-  const fold = (key, title, list, aside, quiet) => `<details class="fold${quiet ? ' quiet' : ''}" data-fold="${key}" data-drop="${key}" data-kind="tarefas"${openFolds.has(key) ? ' open' : ''}>
+  const fold = (key, title, list, aside, quiet) => `<details class="fold${quiet ? ' quiet' : ''}" data-fold="${key}" data-drop="${key}" data-kind="tarefas"${isOpen(key, false) ? ' open' : ''}>
     <summary><span class="s-title">${title}</span><span class="s-n">${aside}</span><span class="chev">${CHEV}</span></summary>
     <ul class="list">${list.map(t => taskLi(t)).join('')}</ul></details>`;
   h += '<div class="sec">';
@@ -480,14 +481,14 @@ let flowEditing = false;
 function renderSystem() {
   const edges = [...S.fluxo].sort(byOrder);
   const secs = sectionsOf(S.sistema);
-  const flow = `<section class="flow"><h3>Como as coisas circulam <button class="btn-ghost" type="button" data-act="flow-toggle">${flowEditing ? 'Fechar' : 'Editar'}</button></h3>
+  const flow = `<details class="flow sect" data-fold="flow"${isOpen('flow', true) ? ' open' : ''}><summary><h3>Como as coisas circulam</h3><button class="btn-ghost" type="button" data-act="flow-toggle">${flowEditing ? 'Fechar' : 'Editar'}</button>${CHEV}</summary>
     ${flowSvg(edges)}
     ${flowEditing ? `<ul class="flow-edit">${edges.map(e => `<li data-kind="fluxo" data-id="${esc(e.id)}" data-edit tabindex="0" role="button">${esc(e.de)} → ${esc(e.para)}${e.rotulo ? `, <em>${esc(e.rotulo)}</em>` : ''}</li>`).join('')}</ul>
       <button class="add-line" type="button" data-add="fluxo" style="background:none;border:0;color:var(--muted);cursor:pointer;padding:8px 0 0">+ Adicionar ligação</button>` : ''}
-  </section>`;
-  const cards = secs.map(s => `<article class="ref" data-drop="sec:${esc(s.nome)}" data-kind="sistema"><h3>${esc(s.nome)}</h3>
+  </details>`;
+  const cards = secs.map(s => `<details class="ref sect" data-fold="sys:${esc(s.nome)}" data-drop="sec:${esc(s.nome)}" data-kind="sistema"${isOpen('sys:' + s.nome, true) ? ' open' : ''}><summary><h3>${esc(s.nome)}</h3>${CHEV}</summary>
     <ul class="list list-plain" style="border-top:0">${s.itens.map(it => `<li class="task" data-kind="sistema" data-id="${esc(it.id)}" style="border:0"><div class="task-row" style="grid-template-columns:18px 1fr;padding:3px 0">${grip()}<div class="t-main" data-edit role="button" tabindex="0" style="color:var(--ink-soft);font-size:.92rem">${inline(it.texto)}</div></div></li>`).join('')}</ul>
-    <button class="add-line" type="button" data-add="sistema" data-secao="${esc(s.nome)}">+ Adicionar linha</button></article>`).join('');
+    <button class="add-line" type="button" data-add="sistema" data-secao="${esc(s.nome)}">+ Adicionar linha</button></details>`).join('');
   $('#p-system').innerHTML = `${flow}<div class="ref-grid">${cards}</div>`;
 }
 
@@ -606,6 +607,7 @@ document.addEventListener('click', e => {
   }
   const act = e.target.closest('[data-act]');
   if (act) {
+    if (act.closest('summary')) e.preventDefault();
     const card = act.closest('[data-id]');
     const id = card && card.dataset.id;
     if (act.dataset.act === 'done-focus') toggleTask(id);
@@ -649,8 +651,8 @@ document.addEventListener('keydown', e => {
 document.addEventListener('toggle', e => {
   const d = e.target;
   if (!d.dataset || !d.dataset.fold) return;
-  d.open ? openFolds.add(d.dataset.fold) : openFolds.delete(d.dataset.fold);
-  store.set('lumos.folds', [...openFolds]);
+  foldMemo[d.dataset.fold] = d.open;
+  store.set('lumos.foldsv2', foldMemo);
 }, true);
 document.addEventListener('submit', e => {
   if (e.target.id !== 'note-form') return;

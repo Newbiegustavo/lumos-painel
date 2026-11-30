@@ -179,6 +179,8 @@ function salvar_(nome, item) {
   if (nome === 'tarefas') {
     if (!novo.titulo) throw new Error('A tarefa precisa de um título.');
     if (STATUS.indexOf(novo.status) < 0) novo.status = 'ativa';
+    if (['sim', 'nao'].indexOf(novo.importante) < 0) novo.importante = 'nao';
+    if (['sim', 'nao', ''].indexOf(novo.urgente) < 0) novo.urgente = '';
     const hoje = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
     if (!novo.criada) novo.criada = hoje;
     if (novo.status === 'concluida') { if (!novo.concluida) novo.concluida = hoje; }
@@ -272,8 +274,9 @@ function agora_() {
 
 /** Texto que começa com "=" viraria fórmula; o apóstrofo mantém como texto. */
 function seguro_(v) {
-  v = String(v);
-  return /^[=+@]/.test(v) ? "'" + v : v;
+  // A coluna já está formatada como texto ('@'), então "=..." não vira fórmula.
+  // Um apóstrofo aqui apareceria na célula.
+  return String(v);
 }
 
 function json_(obj) {
