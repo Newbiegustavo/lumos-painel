@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumos</title>
+<meta name="description" content="Tarefas, compras, notas e sistema de trabalho do Lumos.">
+<meta name="theme-color" content="#0A1832">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumos">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="icons/icon-192.png" alt="" width="46" height="46">
+    <div class="who">
+      <h1 class="serif">Lumos</h1>
+      <div class="sub status-line"><span class="dot" id="dot"></span><span id="today-line"></span></div>
+    </div>
+    <div class="actions">
+      <button class="iconbtn" id="refresh" title="Atualizar" aria-label="Atualizar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+      <button class="iconbtn" id="theme" title="Alternar claro/escuro" aria-label="Alternar claro/escuro"></button>
+      <button class="iconbtn primary" id="add" title="Adicionar" aria-label="Adicionar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+
+  <section id="setup" class="setup" hidden>
+    <h2 class="serif">Conectar este aparelho</h2>
+    <p>Digite o seu PIN do Lumos. Ele fica guardado só neste aparelho.</p>
+    <form id="setup-form" class="setup">
+      <label class="f" id="endpoint-field" hidden>Endereço do Apps Script
+        <input name="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      </label>
+      <label class="f">PIN
+        <input name="pin" type="password" autocomplete="current-password" required minlength="4">
+      </label>
+      <div class="err" id="setup-err" role="alert"></div>
+      <div class="d-actions"><button class="btn-done" type="submit">Conectar</button></div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <div class="offline-bar" id="offline" hidden>Sem conexão. Você está vendo a última versão salva; edições voltam quando a internet voltar.</div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="p-tasks" id="t-tasks">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.4 7 18.2l1.2-5.6L4 8.8l5.6-.6z"/></svg>
+        Tarefas <span class="count" id="c-tasks"></span></button>
+      <button role="tab" aria-selected="false" aria-controls="p-matrix" id="t-matrix">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        Matriz</button>
+      <button role="tab" aria-selected="false" aria-controls="p-shop" id="t-shop">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+        Compras <span class="count" id="c-shop"></span></button>
+      <button role="tab" aria-selected="false" aria-controls="p-notes" id="t-notes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg>
+        Notas</button>
+      <button role="tab" aria-selected="false" aria-controls="p-system" id="t-system">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.3 7.2l7.4 3.6M8.3 16.8l7.4-3.6"/></svg>
+        Sistema</button>
+    </nav>
+    <section class="panel" id="p-tasks" role="tabpanel" aria-labelledby="t-tasks"></section>
+    <section class="panel" id="p-matrix" role="tabpanel" aria-labelledby="t-matrix" hidden></section>
+    <section class="panel" id="p-shop" role="tabpanel" aria-labelledby="t-shop" hidden></section>
+    <section class="panel" id="p-notes" role="tabpanel" aria-labelledby="t-notes" hidden></section>
+    <section class="panel" id="p-system" role="tabpanel" aria-labelledby="t-system" hidden></section>
+    <div class="foot"><span id="foot-left"></span><button class="btn-ghost" id="forget" type="button">Desconectar este aparelho</button></div>
+  </div>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
