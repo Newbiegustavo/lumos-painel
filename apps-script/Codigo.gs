@@ -17,8 +17,25 @@ const ABAS = {
   notas: 'Notas',
   sistema: 'Sistema',
   fluxo: 'Fluxo',
+  categorias: 'Categorias',
+  caderno: 'Caderno',
 };
-const PREFIXO = { tarefas: 't', compras: 'c', notas: 'n', sistema: 's', fluxo: 'f' };
+const PREFIXO = { tarefas: 't', compras: 'c', notas: 'n', sistema: 's', fluxo: 'f', categorias: 'k', caderno: 'p' };
+/** Abas novas: se ainda não existirem, a leitura devolve lista vazia em vez de erro. */
+const OPCIONAIS = ['categorias', 'caderno'];
+/** Cabeçalhos das abas novas, usados por prepararAbas(). */
+const CABECALHOS = {
+  categorias: ['id', 'nome', 'cor', 'ordem'],
+  caderno: ['id', 'titulo', 'texto', 'ordem', 'atualizada'],
+};
+/** As cinco categorias padrão. Os ids são fixos para o app e o Lumos (chat) poderem contar com eles. */
+const CATEGORIAS_PADRAO = [
+  ['k1', 'Clínica (trabalho)', '#72D4FF', '10'],
+  ['k2', 'Aplicativo (Easy Clinic)', '#E4BA5C', '20'],
+  ['k3', 'Doméstico e cotidiano', '#7FD1AE', '30'],
+  ['k4', 'Pessoal e familiar', '#FF8C7A', '40'],
+  ['k5', 'Outros', '#8FA3C4', '50'],
+];
 const STATUS = ['ativa', 'aguardando', 'concluida', 'obsoleta'];
 
 function doGet() {
@@ -84,6 +101,8 @@ function carregar_() {
     notas: ler_('notas'),
     sistema: ler_('sistema'),
     fluxo: ler_('fluxo'),
+    categorias: ler_('categorias'),
+    caderno: ler_('caderno'),
     agenda: agenda_(),
     geradoEm: agora_(),
   };
@@ -97,6 +116,7 @@ function aba_(nome) {
 }
 
 function ler_(nome) {
+  if (OPCIONAIS.indexOf(nome) >= 0 && !SpreadsheetApp.getActive().getSheetByName(ABAS[nome])) return [];
   const valores = aba_(nome).getDataRange().getDisplayValues();
   const cab = valores.shift();
   return valores
@@ -116,12 +136,12 @@ function config_(chave) {
   return '';
 }
 
-/** Compromissos de hoje e amanhã de todas as agendas visíveis. Só leitura. */
+/** Compromissos dos próximos 7 dias (hoje incluído) de todas as agendas visíveis. Só leitura. */
 function agenda_() {
   const claudeId = config_('agenda_claude_id');
   const hoje = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const inicio = Utilities.parseDate(hoje + ' 00:00', TZ, 'yyyy-MM-dd HH:mm');
-  const fim = new Date(inicio.getTime() + 2 * 864e5);
+  const fim = new Date(inicio.getTime() + 7 * 864e5);
   const saida = [];
   CalendarApp.getAllCalendars().forEach(function (cal) {
     if (!cal.isSelected() || cal.isHidden()) return;
@@ -187,6 +207,12 @@ function salvar_(nome, item) {
     else novo.concluida = '';
     sincronizarAgenda_(novo);
   }
+  if (nome === 'categorias') {
+    novo.nome = String(novo.nome || '').trim().slice(0, 60);
+    if (!novo.nome) throw new Error('A categoria precisa de um nome.');
+    if (!/^#[0-9a-fA-F]{6}$/.test(novo.cor)) novo.cor = '#8FA3C4';
+  }
+  if (nome === 'caderno' && !String(novo.titulo || '').trim()) novo.titulo = 'Nota';
   if (nome === 'notas' && !novo.data) novo.data = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   if (nome === 'compras' && !novo.feito) novo.feito = 'nao';
 
@@ -286,5 +312,27 @@ function json_(obj) {
 /** Rode uma vez pelo editor para autorizar planilha e agenda. Não muda nada. */
 function autorizar() {
   const d = carregar_();
-  Logger.log('Tarefas: %s. Compromissos hoje e amanhã: %s.', d.tarefas.length, d.agenda.length);
+  Logger.log('Tarefas: %s. Compromissos nos próximos 7 dias: %s.', d.tarefas.length, d.agenda.length);
+}
+
+/**
+ * Rode uma vez pelo editor depois de colar esta versão. Cria as abas
+ * "Categorias" (com as cinco padrão) e "Caderno", e acrescenta a coluna
+ * "categoria" ao fim da aba Tarefas. Não apaga nem reescreve nada que já
+ * exista; pode ser rodada de novo sem efeito.
+ */
+function prepararAbas() {
+  const ss = SpreadsheetApp.getActive();
+  Object.keys(CABECALHOS).forEach(function (nome) {
+    if (ss.getSheetByName(ABAS[nome])) return;
+    const sh = ss.insertSheet(ABAS[nome]);
+    const cab = CABECALHOS[nome];
+    sh.getRange(1, 1, 1, cab.length).setValues([cab]);
+    if (nome === 'categorias') {
+      sh.getRange(2, 1, CATEGORIAS_PADRAO.length, cab.length).setNumberFormat('@').setValues(CATEGORIAS_PADRAO);
+    }
+  });
+  const t = aba_('tarefas');
+  const cab = t.getRange(1, 1, 1, t.getLastColumn()).getDisplayValues()[0];
+  if (cab.indexOf('categoria') < 0) t.getRange(1, cab.length + 1).setValue('categoria');
 }
