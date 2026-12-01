@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumos</title>
 <meta name="description" content="Tarefas, agenda, caderno, compras, notas e sistema de trabalho do Lumos.">
-<meta name="theme-color" content="#0A1832">
+<meta name="theme-color" content="#0B0E13">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-32.png" sizes="32x32">
@@ -66,6 +66,7 @@
       <p>Um lugar para colar ditados e rascunhar antes de virar tarefa.</p>
       <button class="btn-done" type="button" data-act="pad-new">Criar a primeira nota</button>
     </div>
+    <div class="cad-resize" id="cad-resize" role="separator" aria-orientation="vertical" aria-label="Largura do caderno. Setas para ajustar, Home para restaurar." tabindex="0" aria-valuemin="220" aria-valuemax="640" aria-valuenow="264" title="Arraste para alargar ou estreitar"></div>
   </aside>
 
   <main class="main">

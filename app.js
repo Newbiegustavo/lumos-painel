@@ -90,11 +90,11 @@ function persist() { store.set('lumos.snapshot', S); }
 
 /** Categorias padrão, só para exibir enquanto o Apps Script antigo (sem a aba Categorias) estiver publicado. */
 const CATS_PADRAO = [
-  { id: 'k1', nome: 'Clínica (trabalho)', cor: '#72D4FF', ordem: '10' },
-  { id: 'k2', nome: 'Aplicativo (Easy Clinic)', cor: '#E4BA5C', ordem: '20' },
-  { id: 'k3', nome: 'Doméstico e cotidiano', cor: '#7FD1AE', ordem: '30' },
-  { id: 'k4', nome: 'Pessoal e familiar', cor: '#FF8C7A', ordem: '40' },
-  { id: 'k5', nome: 'Outros', cor: '#8FA3C4', ordem: '50' }
+  { id: 'k1', nome: 'Clínica (trabalho)', cor: '#8FB2CC', ordem: '10' },
+  { id: 'k2', nome: 'Aplicativo (Easy Clinic)', cor: '#C9A96E', ordem: '20' },
+  { id: 'k3', nome: 'Doméstico e cotidiano', cor: '#9DBA9B', ordem: '30' },
+  { id: 'k4', nome: 'Pessoal e familiar', cor: '#D9A38F', ordem: '40' },
+  { id: 'k5', nome: 'Outros', cor: '#9AA3B2', ordem: '50' }
 ];
 function normalize(d) {
   if (!d) return d;
@@ -179,7 +179,7 @@ function catOf(t) {
   if (!v) return null;
   return S.categorias.find(c => c.id === v) || S.categorias.find(c => c.nome.trim().toLowerCase() === v.toLowerCase()) || null;
 }
-const CAT_CORES = ['#72D4FF', '#E4BA5C', '#7FD1AE', '#FF8C7A', '#F5B04A', '#8FA3C4', '#4FC1B5', '#F2A0B5'];
+const CAT_CORES = ['#8FB2CC', '#C9A96E', '#9DBA9B', '#D9A38F', '#B9A0C8', '#9AA3B2', '#7FB5AE', '#D49AAE'];
 
 /* ---------- tarefas: modelo ---------- */
 const isImp = t => t.importante === 'sim';
@@ -242,7 +242,7 @@ function itemsHtml(items) {
 const stepsHtml = items => items.length ? `<ul class="steps">${itemsHtml(items).replace(/^<ul>|<\/ul>$/g, '')}</ul>` : '';
 
 /* ---------- glifos ---------- */
-const MOON_COL = { 1: 'var(--coral)', 2: 'var(--gold)', 3: 'var(--amber)', 4: 'var(--muted)' };
+const MOON_COL = { 1: 'var(--coral)', 2: 'var(--info)', 3: 'var(--amber)', 4: 'var(--muted)' };
 function moon(q) {
   const col = MOON_COL[q], lab = esc(QUADS[q].sub);
   if (q === 1) return `<svg class="moon" viewBox="0 0 14 14" role="img" aria-label="${lab}"><circle cx="7" cy="7" r="6" fill="${col}"/></svg>`;
@@ -558,7 +558,7 @@ function dayLabel(dia, short) {
   const rel = dd === 0 ? 'Hoje' : dd === 1 ? 'Amanhã' : dd === -1 ? 'Ontem' : WDL[d.getDay()][0].toUpperCase() + WDL[d.getDay()].slice(1);
   return short ? `${rel}, ${d.getDate()}/${d.getMonth() + 1}` : { rel, date: `${WDL[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}` };
 }
-function evColor(e) { return e.daClaude ? 'var(--gold)' : safeColor(e.cor); }
+function evColor(e) { return e.daClaude ? 'var(--ink-soft)' : safeColor(e.cor); }
 function lanes(evs) {
   // agrupa sobreposições e distribui em colunas
   const out = [];
@@ -762,6 +762,43 @@ function togglePanel(p) {
 }
 function closeDrawer() { if (!drawer) return; const p = drawer; drawer = null; applyPanels(); const b = $(`.top [data-toggle="${p}"]`); b && b.focus(); }
 mqWide.addEventListener('change', () => { drawer = null; applyPanels(); });
+
+/* Largura do caderno no computador: arrastar a alça ou usar as setas. Guardada por aparelho. */
+const CAD_MIN = 220, CAD_DEF = 264;
+const cadRs = $('#cad-resize');
+let cadW = +store.get('lumos.cadw', CAD_DEF) || CAD_DEF;
+function cadMax() {
+  const agd = parseFloat(getComputedStyle($('#shell')).getPropertyValue('--agd-w')) || 0;
+  return Math.max(CAD_MIN, Math.min(640, innerWidth - 28 - 76 - 14 - agd - 520));
+}
+function setCadW(w, save) {
+  cadW = Math.max(CAD_MIN, Math.min(cadMax(), Math.round(w)));
+  $('#shell').style.setProperty('--cad-user', cadW + 'px');
+  cadRs.setAttribute('aria-valuenow', cadW); cadRs.setAttribute('aria-valuemax', cadMax());
+  if (save) store.set('lumos.cadw', cadW);
+}
+cadRs.addEventListener('pointerdown', e => {
+  e.preventDefault(); cadRs.setPointerCapture(e.pointerId);
+  cadRs.classList.add('drag'); document.body.classList.add('resizing');
+  const left = $('#caderno').getBoundingClientRect().left;
+  const move = ev => setCadW(ev.clientX - left, false);
+  const up = () => {
+    cadRs.removeEventListener('pointermove', move); cadRs.removeEventListener('pointerup', up); cadRs.removeEventListener('pointercancel', up);
+    cadRs.classList.remove('drag'); document.body.classList.remove('resizing'); setCadW(cadW, true);
+  };
+  cadRs.addEventListener('pointermove', move); cadRs.addEventListener('pointerup', up); cadRs.addEventListener('pointercancel', up);
+});
+cadRs.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 48 : 16;
+  if (e.key === 'ArrowRight') setCadW(cadW + step, true);
+  else if (e.key === 'ArrowLeft') setCadW(cadW - step, true);
+  else if (e.key === 'Home') setCadW(CAD_DEF, true);
+  else return;
+  e.preventDefault();
+});
+cadRs.addEventListener('dblclick', () => setCadW(CAD_DEF, true));
+addEventListener('resize', () => setCadW(cadW, false));
+setCadW(cadW, false);
 
 /* ---------- céu e clima ---------- */
 function setSky() {
@@ -1211,7 +1248,7 @@ function applyTheme(t) {
   $('#theme').innerHTML = t === 'dark'
     ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
     : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
-  $('meta[name=theme-color]').content = t === 'dark' ? '#0A1832' : '#F2F4F9';
+  $('meta[name=theme-color]').content = t === 'dark' ? '#0B0E13' : '#E9E6E0';
 }
 $('#theme').addEventListener('click', () => {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
