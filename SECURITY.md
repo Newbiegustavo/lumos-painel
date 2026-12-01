@@ -28,6 +28,13 @@ Escopo: o app (`index.html`, `app.js`, `styles.css`, `sw.js`, `config.js`), o Ap
 - Service worker: guarda só a casca do próprio site; respostas do Apps Script não entram no cache.
 - CSRF: o navegador não envia o PIN sozinho; páginas de outros sites não conseguem lê-lo.
 
+## Mudanças da interface nova (01/12/2026)
+
+- **CSP**: `connect-src` agora inclui `https://api.open-meteo.com`, para o clima. A chamada vai sem cookies (`credentials: 'omit'`) e sem referer, leva só as coordenadas fixas de Presidente Prudente e nenhum dado da planilha. O resultado fica em `localStorage` (`lumos.wx`) por 30 minutos.
+- **Abas novas**: `Categorias` e `Caderno` passam pelo mesmo `salvar_`, que só copia colunas do cabeçalho e ignora `evento_id` e `atualizada` vindos do app. A cor da categoria é aceita só como `#RRGGBB`; no app, cores fora desse formato viram a cor neutra antes de entrar em `style`.
+- **Exclusão**: categorias e notas do caderno podem ser apagadas pelo app (com confirmação). Tarefas continuam sem exclusão.
+- O texto do caderno também fica na cópia local do aparelho, como o resto dos dados.
+
 ## Não testado
 
 - Comportamento real do Apps Script e da planilha (testei com um servidor simulado e com stubs do Apps Script).

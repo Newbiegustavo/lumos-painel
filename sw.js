@@ -1,6 +1,6 @@
 // Guarda a casca do app para abrir sem internet. Os dados ficam no
 // localStorage do app; o Apps Script nunca passa por aqui.
-const CACHE = 'lumos-v1';
+const CACHE = 'lumos-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
