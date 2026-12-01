@@ -405,14 +405,14 @@ button { font: inherit; color: inherit; }
 .agd-nav .d { flex: 1; text-align: center; font-weight: 600; font-size: .95rem; }
 .agd-nav .d small { display: block; color: var(--muted); font-weight: 400; font-size: .78rem; }
 .agd-allday { display: grid; gap: 4px; margin-bottom: 8px; }
-.agd-allday div { font-size: .82rem; padding: 4px 8px; border-radius: 7px; border-left: 3px solid var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); }
+.agd-allday div { font-size: .82rem; padding: 4px 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--c, var(--muted)) 45%, transparent); background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); }
 .tl { position: relative; margin-top: 12px; }
 .tl-h { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line-soft); }
 .tl-h span { position: absolute; left: 0; top: -8px; width: 38px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--night-deep) 70%, var(--surface)); }
 .tl-area { position: absolute; top: 0; bottom: 0; left: 44px; right: 0; }
 .tl-ev {
   position: absolute; overflow: hidden; border-radius: 8px; padding: 3px 8px; font-size: .78rem; line-height: 1.3;
-  border-left: 3px solid var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 26%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c, var(--muted)) 55%, transparent); background: color-mix(in srgb, var(--c, var(--muted)) 26%, var(--surface));
   color: var(--ink);
 }
 .tl-ev b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
